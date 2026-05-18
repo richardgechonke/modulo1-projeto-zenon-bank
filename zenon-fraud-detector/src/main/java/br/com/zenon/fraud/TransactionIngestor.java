@@ -1,0 +1,72 @@
+package br.com.zenon.fraud;
+
+import java.io.FileInputStream;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class TransactionIngestor {
+
+    public List<Transaction> readFiles(String fileName){
+        Path path = Path.of(fileName);
+        try {
+            List<String> lines = Files.readAllLines(path);
+            return lines.stream().skip(1).map(this::parseTransaction).toList();
+        } catch (Exception ex){
+            throw new RuntimeException("Erro ao ler o arquivo: " + fileName, ex);
+        }
+
+    }
+
+    public List<Transaction> readFIS(String fileName){
+        try(FileInputStream fis = new FileInputStream (fileName)) {
+            Scanner scanner = new Scanner(fis);
+
+            List<Transaction> transactions = new ArrayList<>();
+
+            int lineCount = 0;
+
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine();
+                lineCount++;
+                if (lineCount == 1) {
+                    continue;
+                }
+                if (lineCount > 1001) {
+                    break;
+                }
+
+                transactions.add(parseTransaction(line));
+            }
+            return transactions;
+        } catch (Exception ex){
+            throw new RuntimeException("Erro ao ler o arquivo: " + fileName, ex);
+        }
+    }
+
+    private Transaction parseTransaction(String line) {
+        String[] chunks = line.split(",");
+        int step = Integer.parseInt(chunks[0]);
+        TransactionType type = TransactionType.valueOf(chunks[1]);
+        BigDecimal amount = new BigDecimal(chunks[2]);
+        TransactionCustomer tcOrigin = new TransactionCustomer(
+                chunks[3],
+                new BigDecimal(chunks[4]),
+                new BigDecimal(chunks[5])
+        );
+        TransactionCustomer tcDestiny = new TransactionCustomer(
+                chunks[6],
+                new BigDecimal(chunks[7]),
+                new BigDecimal(chunks[8])
+        );
+        boolean isFraud = Boolean.valueOf(chunks[9]);
+        boolean isFlaggedFraud = Boolean.valueOf(chunks[10]);
+
+        return new Transaction(step, type, amount, tcOrigin, tcDestiny, isFraud, isFlaggedFraud);
+
+    }
+
+}

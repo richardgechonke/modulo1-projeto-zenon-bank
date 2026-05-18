@@ -31,5 +31,13 @@ public class Main {
 
         IO.println(t1);
         IO.println(t2);
+        System.out.println("-------------------------------");
+        TransactionIngestor transactionIngestor = new TransactionIngestor();
+        List<Transaction> transactions = transactionIngestor.readFiles("data/PS_20174392719_1491204439457_log.csv");
+        List<Transaction> transactionList = transactionIngestor.readFIS("data/PS_20174392719_1491204439457_log.csv");
+        System.out.println("-------------------------------");
+        transactions.stream().limit(10).forEach(IO::println);
+        System.out.println("-------------------------------");
+        transactionList.stream().limit(10).forEach(IO::println);
     }
 }
