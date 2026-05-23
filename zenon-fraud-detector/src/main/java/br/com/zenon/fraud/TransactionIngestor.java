@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 public class TransactionIngestor {
 
-    public List<Transaction> readFiles(String fileName){
+    public List<Transaction> readFiles(String fileName, long limitLine){
         Path path = Path.of(fileName);
         try {
             List<String> lines = Files.readAllLines(path);
@@ -21,6 +21,7 @@ public class TransactionIngestor {
 //            .collect(Collectors.toList());
             return lines.stream()
                     .skip(1)
+                    .limit(limitLine)
                     .map(this::parseTransaction)
                     .flatMap(Optional::stream)
                     .collect(Collectors.toList());
@@ -73,8 +74,8 @@ public class TransactionIngestor {
                     new BigDecimal(chunks[8])
             );
 
-            boolean isFraud = Boolean.valueOf(chunks[9]);
-            boolean isFlaggedFraud = Boolean.valueOf(chunks[10]);
+            boolean isFraud = chunks[9].equals("1");
+            boolean isFlaggedFraud = chunks[10].equals("1");
 
             return Optional.of(new Transaction(step, type, amount, tcOrigin, tcDestiny, isFraud, isFlaggedFraud));
         } catch (RuntimeException er){

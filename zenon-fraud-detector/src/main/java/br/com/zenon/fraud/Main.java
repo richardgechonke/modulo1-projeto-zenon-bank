@@ -33,17 +33,34 @@ public class Main {
 //        IO.println(t2);
         System.out.println("-------------------------------");
         TransactionIngestor transactionIngestor = new TransactionIngestor();
-//        List<Transaction> transactions = transactionIngestor.readFiles("data/PS_20174392719_1491204439457_log.csv");
+//        List<Transaction> transactions = transactionIngestor.readFiles("data/PS_20174392719_1491204439457_log.csv", 1000L);
 //        List<Transaction> transactionList = transactionIngestor.readFIS("data/PS_20174392719_1491204439457_log.csv");
 //        System.out.println("-------------------------------");
 //        transactions.stream().limit(10).forEach(IO::println);
 //        System.out.println("-------------------------------");
 //        transactionList.stream().limit(10).forEach(IO::println);
 
-        List<Transaction> transactionNewList = transactionIngestor.readFiles("data/paysim_with_bad_data.csv");
-        System.out.println("-------------------------------");
-        transactionNewList.stream().limit(10).forEach(IO::println);
+//        List<Transaction> transactionNewList = transactionIngestor.readFiles("data/paysim_with_bad_data.csv", 1000L);
+//        System.out.println("-------------------------------");
+//        transactionNewList.stream().limit(10).forEach(IO::println);
 
+        FraudAnalyzer fraudAnalyzer = new FraudAnalyzer();
 
+        long countFraud = fraudAnalyzer.countFraud();
+        IO.println("\n1. Total de Fraudes: " + countFraud);
+
+        IO.println("\n2. Top 3 Fraudes de Maior Valor: ");
+//        fraudAnalyzer.orderByAmountFraud(3).forEach(amount -> System.out.println("- %.2f".formatted(amount)) );
+        fraudAnalyzer.orderByAmountFraud(3).forEach(amount -> IO.println("- %.2f".formatted(amount)));
+
+        IO.println("\n3. Clientes Suspeitos: ");
+        fraudAnalyzer.clintesName(5).forEach(System.out::println);
+
+        IO.println("\n4. Prejuízo Total: " + fraudAnalyzer.totalLoss());
+
+        IO.println("\n5. Fraudes por Tipo:: ");
+        fraudAnalyzer.countFraudByType().forEach((type, quantity)-> {
+            System.out.println("- " + type.name() + ": " + quantity);
+        });
     }
 }
