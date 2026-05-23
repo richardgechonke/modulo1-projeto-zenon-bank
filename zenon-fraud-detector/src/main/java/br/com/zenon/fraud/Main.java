@@ -1,11 +1,5 @@
 package br.com.zenon.fraud;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-
-import static br.com.zenon.fraud.TransactionType.*;
-
 public class Main {
     static void main() {
 //        TransactionCustomer tco1 = new TransactionCustomer("C1231006815", new BigDecimal("170136.0"), new BigDecimal("160296.36"));
@@ -62,5 +56,33 @@ public class Main {
         fraudAnalyzer.countFraudByType().forEach((type, quantity)-> {
             System.out.println("- " + type.name() + ": " + quantity);
         });
+
+        TransactionRepository transactionRepository;
+
+        transactionRepository = new TransactionListRepository();
+        String client1 = "C1231006815";
+        String client2 = "C12345";
+        String clientLast = "C1868032458";
+
+        transactionRepository.findFirstByName(client1).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + client1));
+        transactionRepository.findFirstByName(client2).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + client2));
+
+        long startTime = System.nanoTime();
+        transactionRepository.findFirstByName(clientLast).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + clientLast));
+        long endTime = System.nanoTime();
+        System.out.println("Time 1: " + (endTime - startTime) / 1000000.0 + "ms");
+
+        transactionRepository = new TransactionMapRepository();
+
+        startTime = System.nanoTime();
+        transactionRepository.findFirstByName(clientLast).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + clientLast));;
+        endTime = System.nanoTime();
+        System.out.println("Time 2: " + (endTime - startTime) / 1000000.0 + "ms");
+
+        startTime = System.nanoTime();
+        IO.println(transactionRepository.findFirstByName(clientLast));
+        endTime = System.nanoTime();
+        System.out.println("Time 3: " + (endTime - startTime) / 1000000.0 + "ms");
+
     }
 }
