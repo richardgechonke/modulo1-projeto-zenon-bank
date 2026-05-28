@@ -13,6 +13,11 @@ public class TransactionListRepository implements TransactionRepository {
     }
 
     @Override
+    public void save(Transaction transaction) {
+        this.transactions.add(transaction);
+    }
+
+    @Override
     public Optional<Transaction> findFirstByName(String nameOrigin){
        return transactions.stream().filter(transaction -> transaction.transactionCustomerOrigin().name().equals(nameOrigin)).findFirst();
     }

@@ -75,7 +75,7 @@ public class Main {
         transactionRepository = new TransactionMapRepository();
 
         startTime = System.nanoTime();
-        transactionRepository.findFirstByName(clientLast).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + clientLast));;
+        transactionRepository.findFirstByName(clientLast).ifPresentOrElse(IO::println, () -> IO.println("Transação não encontrada para o cliente: " + clientLast));
         endTime = System.nanoTime();
         System.out.println("Time 2: " + (endTime - startTime) / 1000000.0 + "ms");
 
