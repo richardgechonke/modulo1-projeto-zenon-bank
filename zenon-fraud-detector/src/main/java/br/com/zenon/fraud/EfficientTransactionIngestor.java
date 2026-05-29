@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Scanner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -17,6 +18,8 @@ import java.util.stream.Stream;
 public class EfficientTransactionIngestor {
 
     public static final int LINE_BATCH_SIZE = 2500;
+
+    private final Semaphore dbPermits = new Semaphore(100);
 
     public void readAsBatch(String fileName, long limitLine, Consumer<List<Transaction>> consumerTransactions) {
         Path path = Path.of(fileName);
@@ -48,13 +51,58 @@ public class EfficientTransactionIngestor {
         }
     }
 
+    public void readAsBatchVirtualThread(String fileName, long limitLine, Consumer<List<Transaction>> consumerTransactions) {
+        Path path = Path.of(fileName);
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor( );
+             Stream<String> lines = Files.lines(path).skip(1)
+//                     .limit(limitLine)
+        ){
+            var iterator = lines.iterator();
+
+            List<String> batchLines = new ArrayList<>(LINE_BATCH_SIZE);
+            while (iterator.hasNext()){
+                String line = iterator.next();
+                batchLines.add(line);
+
+                if (batchLines.size() >= LINE_BATCH_SIZE){
+                    List<String> currentLineBatch = List.copyOf(batchLines);
+                    executor.submit(() -> {
+                        try {
+                            executeBach(currentLineBatch, consumerTransactions);
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+                    batchLines.clear();
+                }
+
+            }
+            if(!batchLines.isEmpty()){
+                List<String> currentLineBatch = List.copyOf(batchLines);
+                executor.submit(() -> executeBach(currentLineBatch,consumerTransactions));
+                batchLines.clear();
+            }
+        } catch (Exception ex){
+            throw new RuntimeException("Erro ao ler o arquivo: " + fileName, ex);
+        }
+    }
+
     private void executeBach(List<String> batchLines, Consumer<List<Transaction>> consumerTransactions) {
         List<Transaction> transactionBatchlist = batchLines.stream()
                 .map(this::parseTransaction)
                 .flatMap(Optional::stream)
                 .toList();
 
-        consumerTransactions.accept(transactionBatchlist);
+        try{
+            dbPermits.acquire();
+            try {
+                consumerTransactions.accept(transactionBatchlist);
+            } finally {
+                dbPermits.release();
+            }
+        } catch (InterruptedException e){
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void readAsStream(String fileName, long limitLine, Consumer<Transaction> consumerTransaction){
