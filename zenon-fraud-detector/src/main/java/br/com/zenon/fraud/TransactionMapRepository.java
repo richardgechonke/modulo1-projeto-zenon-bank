@@ -23,6 +23,11 @@ public class TransactionMapRepository implements TransactionRepository {
     }
 
     @Override
+    public void saveAll(List<Transaction> transactions) {
+        this.transactionMap = transactions.stream().collect(Collectors.toMap(transaction -> transaction.transactionCustomerOrigin().name(), Function.identity()));
+    }
+
+    @Override
     public Optional<Transaction> findFirstByName(String nameOrigin){
         return Optional.ofNullable(transactionMap.get(nameOrigin));
     }
